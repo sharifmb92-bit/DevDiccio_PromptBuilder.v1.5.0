@@ -1,0 +1,19 @@
+{
+  "name": "DevDiccio & Prompt Builder",
+  "short_name": "DevDiccio",
+  "description": "Mapa de los 7 departamentos PWA, diccionario técnico y constructor de prompts.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121214",
+  "theme_color": "#121214",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>DevDiccio & Prompt Builder v1.5.0</title>
+    
+    <!-- Configuración PWA con rutas relativas limpias -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <meta name="theme-color" content="#121214">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DevDiccio">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        html {
+            width: 100%;
+            max-width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            overflow-x: clip;
+        }
+        *, *::before, *::after {
+            box-sizing: inherit;
+        }
+        body {
+            width: 100%;
+            max-width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            background-color: #121214;
+            color: #e2e8f0;
+        }
+        .bg-custom-dark { background-color: #1a1a1e; }
+        .bg-custom-card { background-color: #26262b; }
+        .border-custom { border-color: #3f3f46; }
+        
+        .text-accent-orange { color: #f97316; }
+        .text-accent-green { color: #22c55e; }
+        
+        .bg-btn-primary { background-color: #f97316; }
+        .bg-btn-primary:hover { background-color: #ea580c; }
+        
+        .bg-btn-success { background-color: #22c55e; }
+        .bg-btn-success:hover { background-color: #16a34a; }
+
+        /* Animación Flashcards */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* Barra de navegación deslizable limpia en móvil */
+        .nav-scroll::-webkit-scrollbar { height: 4px; }
+        .nav-scroll::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+
+        /* Adaptación modo horizontal (Landscape) */
+        @media (orientation: landscape) and (max-height: 540px) {
+            header { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+            main { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+            #flashcard { height: 12rem; }
+        }
+    </style>
+</head>
+<body class="font-sans flex flex-col">
+
+    <!-- CABECERA STICKY -->
+    <header class="sticky top-0 z-30 bg-custom-dark/95 backdrop-blur border-b border-custom px-4 py-3 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-3">
+            <div class="w-full lg:w-auto flex justify-between items-center">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                        <svg class="w-6 h-6 text-orange-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>DevDiccio & Builder</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-zinc-800 border border-custom text-orange-400 font-mono">v1.5.0</span>
+                    </h1>
+                    <p class="text-xs text-gray-400 hidden sm:block">Mapa completo de 12 pilares: PWA, Firebase, Google Cloud y APIs</p>
+                </div>
+
+                <!-- Botón de Ayuda (?) en móvil -->
+                <button onclick="openTutorialModal()" title="Ver guía de uso" class="lg:hidden w-8 h-8 rounded-full bg-zinc-800 border border-custom text-orange-400 font-bold text-sm flex items-center justify-center hover:bg-zinc-700 transition cursor-pointer">
+                    ?
+                </button>
+            </div>
+            
+            <!-- PESTAÑAS DE NAVEGACIÓN -->
+            <div class="w-full lg:w-auto flex items-center gap-2">
+                <nav class="nav-scroll flex-1 flex overflow-x-auto gap-1.5 bg-black/40 p-1.5 rounded-lg border border-custom">
+                    <button onclick="switchTab('departamentos')" id="btn-departamentos" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition bg-btn-primary text-white cursor-pointer">
+                        🏛️ 12 Pilares App
+                    </button>
+                    <button onclick="switchTab('diccionario')" id="btn-diccionario" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        📖 Diccionario
+                    </button>
+                    <button onclick="switchTab('anatomia')" id="btn-anatomia" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        🦴 Anatomía
+                    </button>
+                    <button onclick="switchTab('constructor')" id="btn-constructor" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        🛠️ Constructor
+                    </button>
+                    <button onclick="switchTab('practica')" id="btn-practica" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        🎮 Flashcards
+                    </button>
+                    <button onclick="switchTab('sandbox')" id="btn-sandbox" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        ⚡ Sandbox
+                    </button>
+                    <button onclick="switchTab('snippets')" id="btn-snippets" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        🧩 Snippets
+                    </button>
+                    <button onclick="switchTab('debugger')" id="btn-debugger" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        🐞 Debugger
+                    </button>
+                    <button onclick="switchTab('proyectos')" id="btn-proyectos" class="whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer">
+                        📊 Proyectos
+                    </button>
+                </nav>
+                <button onclick="openTutorialModal()" title="Ver guía de uso" class="hidden lg:flex w-9 h-9 shrink-0 rounded-lg bg-zinc-800 border border-custom text-orange-400 font-bold text-sm items-center justify-center hover:bg-zinc-700 transition cursor-pointer">
+                    ?
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+
+        <!-- SECCIÓN 0: MAPA COMPLETO DE 12 PILARES (MÓVIL + NUBE + APIs) -->
+        <section id="tab-departamentos" class="space-y-6">
+            <div class="bg-custom-card border border-custom rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                        <span>🏛️</span> Los 12 Pilares de una App Completa (Móvil + Nube)
+                    </h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">
+                        Los 7 departamentos del dispositivo más los 5 sistemas de Firebase, Google Cloud, APIs y respaldos.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 bg-black/40 px-3 py-2 rounded-lg border border-custom text-xs font-mono shrink-0">
+                    <span class="text-gray-400">Auditoría Total:</span>
+                    <span id="pwa-audit-score" class="text-green-400 font-bold">0 / 12 listos</span>
+                </div>
+            </div>
+
+            <!-- Bloques Visuales de los 12 Pilares -->
+            <div class="space-y-4">
+                <div>
+                    <div class="text-xs font-mono uppercase tracking-wider text-orange-400 mb-2 flex items-center gap-2">
+                        <span>📱 Bloque A: La App dentro del Móvil (01 – 07)</span>
+                    </div>
+                    <div id="dept-grid-local" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-mono uppercase tracking-wider text-sky-400 mb-2 flex items-center gap-2">
+                        <span>☁️ Bloque B: Nube, Firebase, Google Cloud y APIs (08 – 12)</span>
+                    </div>
+                    <div id="dept-grid-cloud" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Panel de Detalle del Pilar Seleccionado + Auditoría -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div id="dept-detail-panel" class="lg:col-span-8 bg-custom-card border border-custom rounded-xl p-6 space-y-4 shadow-md"></div>
+
+                <!-- Checklist de Auditoría Rápida -->
+                <div class="lg:col-span-4 bg-custom-dark border border-custom rounded-xl p-5 space-y-4 shadow-md flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-bold text-orange-400 uppercase tracking-wider flex items-center gap-2">
+                            <span>✅</span> Checklist Técnico 12/12
+                        </h3>
+                        <p class="text-xs text-gray-400">Marca cada pilar conforme lo dominas o lo revisas en una app:</p>
+                        <div id="dept-checklist" class="space-y-1.5 text-xs max-h-96 overflow-y-auto pr-1"></div>
+                    </div>
+                    <button onclick="resetAuditChecklist()" class="w-full py-2 rounded-lg bg-zinc-800 border border-custom text-gray-400 hover:text-white text-xs transition cursor-pointer">
+                        Reiniciar Checklist
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 1: DICCIONARIO INTERACTIVO -->
+        <section id="tab-diccionario" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+                <div class="w-full sm:w-80">
+                    <input type="text" id="search-bar" oninput="filterTerms()" placeholder="Buscar (ej: Firebase, API Key, IndexedDB, Cloud...)" class="w-full px-4 py-2 rounded-lg bg-custom-dark border border-custom text-white focus:outline-none focus:border-orange-500 text-sm">
+                </div>
+                <div class="flex flex-wrap gap-2" id="filter-tags">
+                    <button onclick="filterCategory('todos', this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30 cursor-pointer">Todos</button>
+                    <button onclick="filterCategory('arquitectura', this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-gray-400 border border-custom hover:text-white cursor-pointer">PWA & Empaquetado</button>
+                    <button onclick="filterCategory('nube', this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-gray-400 border border-custom hover:text-white cursor-pointer">Firebase & Cloud</button>
+                    <button onclick="filterCategory('apis', this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-gray-400 border border-custom hover:text-white cursor-pointer">APIs & Hardware</button>
+                    <button onclick="filterCategory('datos', this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-gray-400 border border-custom hover:text-white cursor-pointer">IndexedDB & Backup</button>
+                    <button onclick="filterCategory('frontend', this)" class="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-gray-400 border border-custom hover:text-white cursor-pointer">Frontend & UX</button>
+                </div>
+            </div>
+
+            <div id="terms-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- SECCIÓN 2: ANATOMÍA DE UNA APP -->
+        <section id="tab-anatomia" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-custom-dark border border-custom rounded-xl p-4 overflow-x-auto font-mono text-xs sm:text-sm shadow-inner">
+                <div class="text-xs text-gray-500 mb-2 border-b border-custom pb-2">// Pulsa en cada bloque de color para ver qué pilar interviene</div>
+                <pre class="text-gray-300 leading-relaxed">
+&lt;!DOCTYPE html&gt;
+&lt;html lang="es"&gt;
+&lt;head&gt;
+  <span class="bg-cyan-500/10 text-cyan-400 cursor-pointer p-1 rounded hover:bg-cyan-500/20 block my-1" onclick="showAnatomy('manifest')">&lt;link rel="manifest" href="./manifest.json"&gt; <span class="text-xs text-gray-500">// Pilar 05: Identidad PWA</span></span>
+  <span class="bg-amber-500/10 text-amber-400 cursor-pointer p-1 rounded hover:bg-amber-500/20 block my-1" onclick="showAnatomy('cdn')">&lt;script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"&gt;&lt;/script&gt; <span class="text-xs text-gray-500">// Pilar 02: CSS</span></span>&lt;/head&gt;
+&lt;body class="bg-zinc-900 text-white"&gt;
+
+  <span class="bg-emerald-500/10 text-emerald-400 cursor-pointer p-1 rounded hover:bg-emerald-500/20 block my-1" onclick="showAnatomy('html')">&lt;div id="app"&gt;
+    &lt;h1&gt;Panel de Control&lt;/h1&gt;
+    &lt;button id="btn-guardar"&gt;Guardar y Sincronizar&lt;/button&gt;
+  &lt;/div&gt; <span class="text-xs text-gray-500">// Pilar 01: Estructura HTML</span></span>
+  &lt;script type="module"&gt;
+    <span class="bg-sky-500/10 text-sky-400 cursor-pointer p-1 rounded hover:bg-sky-500/20 block my-1" onclick="showAnatomy('firebase')">import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+const firebaseConfig = { apiKey: "AIza...", projectId: "mi-proyecto" }; <span class="text-xs text-gray-500">// Pilares 08 y 10: Firebase + Cloud</span></span>
+    <span class="bg-pink-500/10 text-pink-400 cursor-pointer p-1 rounded hover:bg-pink-500/20 block my-1" onclick="showAnatomy('listener')">document.getElementById('btn-guardar').addEventListener('click', async () => {
+       await guardarEnIndexedDB(registro); // Pilar 04: Guardado local seguro
+       await subirAFirebase(registro);     // Pilar 08: Copia en la nube
+    }); <span class="text-xs text-gray-500">// Pilares 03, 04 y 08: Flujo completo</span></span>
+    <span class="bg-orange-500/10 text-orange-400 cursor-pointer p-1 rounded hover:bg-orange-500/20 block my-1" onclick="showAnatomy('sw')">if ('serviceWorker' in navigator) {
+       navigator.serviceWorker.register('./sw.js');
+    } <span class="text-xs text-gray-500">// Pilar 06: Service Worker Offline</span></span>  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+            </div>
+            <div class="lg:col-span-5 flex flex-col justify-between">
+                <div id="anatomy-info" class="bg-custom-card border border-custom rounded-xl p-6 shadow-md h-full">
+                    <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                        <span class="text-accent-orange">💡</span> Anatomía Completa (Móvil + Nube)
+                    </h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Haz clic en cualquiera de las secciones resaltadas dentro del código de la izquierda para entender cómo se unen el almacenamiento local (`IndexedDB`) y la nube (`Firebase`).
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: CONSTRUCTOR DE PROMPTS -->
+        <section id="tab-constructor" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-custom-card border border-custom rounded-xl p-6 space-y-5 shadow-md">
+                <h3 class="text-lg font-bold text-white border-b border-custom pb-2">🛠️ Define tu App con los 12 Pilares</h3>
+                
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-medium text-gray-300">1. Arquitectura y Empaquetado (Pilares 01, 05, 06 y 07):</label>
+                    <select id="p-tipo" onchange="buildPrompt()" class="w-full p-2.5 rounded-lg bg-custom-dark border border-custom text-white text-sm focus:outline-none focus:border-orange-500">
+                        <option value="una PWA completa lista para GitHub Pages y PWABuilder (index.html unificado + manifest.json + sw.js + icon.svg)">PWA Completa (index.html + manifest.json + sw.js + icon.svg)</option>
+                        <option value="una Single Page Application (SPA) unificada en un solo archivo index.html">Prototipo rápido SPA (solo index.html)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-medium text-gray-300">2. Almacenamiento y Sincronización (Pilares 04, 08 y 09):</label>
+                    <select id="p-datos" onchange="buildPrompt()" class="w-full p-2.5 rounded-lg bg-custom-dark border border-custom text-white text-sm focus:outline-none focus:border-orange-500">
+                        <option value="IndexedDB unificado con navigator.storage.persist() y copia de respaldo exportable en JSON">IndexedDB Local + Respaldo JSON (Sin depender de red)</option>
+                        <option value="IndexedDB local sincronizado en tiempo real con Firebase Firestore y guía de Reglas de Seguridad">IndexedDB + Firebase Firestore en Tiempo Real</option>
+                        <option value="IndexedDB local + Firebase Realtime Database para baja latencia (audio/estados en vivo)">IndexedDB + Firebase Realtime Database (Tiempo ultra-rápido)</option>
+                        <option value="lógica en memoria volátil sin base de datos">Solo calculadora en memoria (Sin guardar registros)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-medium text-gray-300">3. Seguridad, APIs y Experiencia Móvil (Pilares 02, 03, 10, 11 y 12):</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-300">
+                        <label class="flex items-center gap-2 cursor-pointer bg-custom-dark p-2.5 rounded border border-custom">
+                            <input type="checkbox" value="compatibilidad Android 10-13+, viewport-fit=cover y modo horizontal (orientation: any)" checked onchange="buildPrompt()" class="accent-orange-500"> Android + Horizontal
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer bg-custom-dark p-2.5 rounded border border-custom">
+                            <input type="checkbox" value="modales internos y notificaciones toast (prohibido usar alert() o confirm() nativos)" checked onchange="buildPrompt()" class="accent-orange-500"> Sin alert() nativos
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer bg-custom-dark p-2.5 rounded border border-custom">
+                            <input type="checkbox" value="modal de bienvenida con botón verde ¡Entendido! y botón (?) en cabecera" checked onchange="buildPrompt()" class="accent-orange-500"> Tutorial + Botón (?)
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer bg-custom-dark p-2.5 rounded border border-custom">
+                            <input type="checkbox" value="integración de APIs del navegador (voz/audio/notificaciones) con manejo limpio de permisos" onchange="buildPrompt()" class="accent-orange-500"> APIs Voz / Notificaciones
+                        </label>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-medium text-gray-300">4. ¿Qué va a hacer tu app?:</label>
+                    <textarea id="p-objetivo" oninput="buildPrompt()" placeholder="Ej: Registrar gastos mensuales en euros con sincronización en la nube entre dos móviles..." class="w-full p-2.5 h-24 rounded-lg bg-custom-dark border border-custom text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
+                </div>
+            </div>
+
+            <div class="flex flex-col justify-between bg-custom-dark border border-custom rounded-xl p-6 shadow-md">
+                <div class="space-y-3">
+                    <h3 class="text-lg font-bold text-orange-400 flex items-center gap-2">
+                        <span>📋</span> Tu Petición Técnica Completa
+                    </h3>
+                    <div id="prompt-result" class="p-4 bg-black/40 rounded-lg font-mono text-xs sm:text-sm text-gray-300 border border-custom select-all whitespace-pre-wrap leading-relaxed min-h-[200px]"></div>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row gap-2 mt-4">
+                    <button onclick="copyPrompt()" class="flex-1 bg-btn-primary text-white py-3 rounded-lg text-sm font-medium shadow transition cursor-pointer">
+                        ✨ Copiar Petición
+                    </button>
+                    <button onclick="guardarPromptEnHistorial()" class="bg-btn-success text-white px-4 py-3 rounded-lg text-sm font-medium shadow transition cursor-pointer">
+                        💾 Guardar en IndexedDB
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: FLASHCARDS -->
+        <section id="tab-practica" class="hidden flex flex-col items-center justify-center space-y-6 max-w-xl mx-auto">
+            <div class="text-center space-y-1">
+                <h3 class="text-xl font-bold text-white flex items-center justify-center gap-2">🎮 Tarjetas de Repaso</h3>
+                <p class="text-xs sm:text-sm text-gray-400">Toca la tarjeta para girarla y comprobar si dominas el concepto.</p>
+            </div>
+
+            <div id="flashcard" onclick="flipCard()" class="w-full h-64 bg-custom-card border border-custom rounded-xl shadow-xl cursor-pointer perspective-1000 relative">
+                <div id="card-inner" class="w-full h-full relative transform-style-3d transition-transform duration-500 p-6 flex flex-col justify-between text-center">
+                    <div class="absolute inset-0 backface-hidden p-6 flex flex-col justify-between bg-custom-card rounded-xl border border-custom">
+                        <div class="flex justify-between text-xs text-gray-500 font-mono">
+                            <span>CONCEPTO</span>
+                            <span id="card-category" class="text-orange-400 uppercase font-bold">Pilar</span>
+                        </div>
+                        <div class="my-auto"><h4 id="card-question" class="text-lg sm:text-xl font-bold text-white"></h4></div>
+                        <div class="text-xs text-gray-400 font-mono">👆 Toca para ver la explicación</div>
+                    </div>
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 p-6 flex flex-col justify-between bg-zinc-900 rounded-xl border border-orange-500/40">
+                        <div class="flex justify-between text-xs text-orange-400 font-mono">
+                            <span>EXPLICACIÓN</span>
+                            <span>DevDiccio v1.5.0</span>
+                        </div>
+                        <div class="my-auto"><p id="card-answer" class="text-sm text-gray-200 leading-relaxed"></p></div>
+                        <div class="text-xs text-green-400 font-mono">✅ Aprendido</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between w-full gap-4">
+                <button onclick="prevCard()" class="px-4 py-2 bg-custom-dark border border-custom text-gray-300 rounded-lg text-sm cursor-pointer hover:text-white">⬅️ Anterior</button>
+                <span id="card-counter" class="text-xs font-mono text-gray-400">1 / 18</span>
+                <button onclick="nextCard()" class="px-4 py-2 bg-btn-primary text-white rounded-lg text-sm font-medium cursor-pointer">Siguiente ➡️</button>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 5: SANDBOX JS & VISOR INDEXEDDB -->
+        <section id="tab-sandbox" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-custom-card border border-custom rounded-xl p-5 space-y-4 shadow-md">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">⚡ Probador JS en Vivo</h3>
+                <p class="text-xs text-gray-400">Prueba funciones de cálculo, formatos JSON o validaciones:</p>
+                <textarea id="sandbox-code" class="w-full h-40 p-3 rounded-lg bg-custom-dark border border-custom text-green-400 font-mono text-xs focus:outline-none">// Ejemplo: Simular un paquete de datos listo para Firebase
+const registro = {
+  fecha: "2026-11-30",
+  importe: 13.63,
+  sincronizado: true
+};
+console.log("Paquete JSON listo:", JSON.stringify(registro));</textarea>
+                <button onclick="ejecutarSandbox()" class="w-full bg-btn-success text-white py-2.5 rounded-lg text-sm font-medium shadow cursor-pointer">▶️ Ejecutar Código</button>
+                <div class="space-y-1">
+                    <label class="text-xs text-gray-400 font-mono">Salida de Consola:</label>
+                    <div id="sandbox-output" class="p-3 bg-black/50 rounded-lg font-mono text-xs text-gray-300 min-h-[80px] border border-custom whitespace-pre-wrap">Pulsa "Ejecutar Código" para ver el resultado...</div>
+                </div>
+            </div>
+
+            <div class="bg-custom-card border border-custom rounded-xl p-5 space-y-4 shadow-md flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">🗄️ Inspector de IndexedDB</h3>
+                        <span id="persist-badge" class="text-[10px] px-2 py-0.5 rounded bg-green-500/20 text-green-400 border border-green-500/30 font-mono">Verificando persistencia...</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">Contenido real guardado en la base de datos IndexedDB (<code class="text-orange-400">DevDiccioDB</code>) de esta app:</p>
+                    <div id="storage-viewer" class="p-3 bg-black/50 rounded-lg font-mono text-xs text-orange-400 min-h-[180px] max-h-64 border border-custom overflow-auto whitespace-pre-wrap"></div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="actualizarVisorIndexedDB()" class="flex-1 bg-custom-dark border border-custom text-gray-300 py-2 rounded-lg text-xs sm:text-sm hover:text-white transition cursor-pointer">🔄 Actualizar IndexedDB</button>
+                    <button onclick="pedirConfirmacionBorradoDB()" class="px-4 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs sm:text-sm hover:bg-red-500/20 transition cursor-pointer">🗑️ Vaciar DB</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 6: BIBLIOTECA DE SNIPPETS -->
+        <section id="tab-snippets" class="hidden space-y-6">
+            <h3 class="text-xl font-bold text-white flex items-center gap-2">🧩 Snippets Reales de los 12 Pilares</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Snippet IndexedDB -->
+                <div class="bg-custom-card border border-custom rounded-xl p-5 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-sm">Pilar 04: Abrir IndexedDB + Persistencia</h4>
+                        <button onclick="copySnippetByKey('idb')" class="text-xs text-orange-400 hover:underline cursor-pointer">📋 Copiar</button>
+                    </div>
+                    <pre class="bg-black/50 p-3 rounded text-xs font-mono text-gray-300 overflow-x-auto">
+if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist();
+}
+const req = indexedDB.open("MiAppDB", 1);
+req.onupgradeneeded = (e) => {
+    const db = e.target.result;
+    if (!db.objectStoreNames.contains("registros")) {
+        db.createObjectStore("registros", { keyPath: "id", autoIncrement: true });
+    }
+};</pre>
+                </div>
+
+                <!-- Snippet Firebase Sync -->
+                <div class="bg-custom-card border border-custom rounded-xl p-5 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-sm">Pilar 08: Escucha en Tiempo Real (Firestore)</h4>
+                        <button onclick="copySnippetByKey('fb')" class="text-xs text-orange-400 hover:underline cursor-pointer">📋 Copiar</button>
+                    </div>
+                    <pre class="bg-black/50 p-3 rounded text-xs font-mono text-gray-300 overflow-x-auto">
+import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+onSnapshot(collection(db, "registros"), (snapshot) => {
+    const lista = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    pintarEnPantalla(lista);
+});</pre>
+                </div>
+
+                <!-- Snippet Reglas Firebase -->
+                <div class="bg-custom-card border border-custom rounded-xl p-5 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-sm">Pilar 09: Reglas de Seguridad (Sin Caducidad)</h4>
+                        <button onclick="copySnippetByKey('rules')" class="text-xs text-orange-400 hover:underline cursor-pointer">📋 Copiar</button>
+                    </div>
+                    <pre class="bg-black/50 p-3 rounded text-xs font-mono text-gray-300 overflow-x-auto">
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /usuarios/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}</pre>
+                </div>
+
+                <!-- Snippet Backup JSON -->
+                <div class="bg-custom-card border border-custom rounded-xl p-5 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-sm">Pilar 12: Exportar Copia de Seguridad JSON</h4>
+                        <button onclick="copySnippetByKey('json')" class="text-xs text-orange-400 hover:underline cursor-pointer">📋 Copiar</button>
+                    </div>
+                    <pre class="bg-black/50 p-3 rounded text-xs font-mono text-gray-300 overflow-x-auto">
+function descargarCopiaJSON(datos, nombreArchivo) {
+    const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombreArchivo + ".json";
+    a.click();
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 7: DEBUGGER DE ERRORES -->
+        <section id="tab-debugger" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-custom-card border border-custom rounded-xl p-6 space-y-4 shadow-md">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">🐞 Asistente de Corrección de Errores</h3>
+                <p class="text-xs text-gray-400">Pega el error de consola (ej. `FirebaseError: Missing or insufficient permissions`):</p>
+                <textarea id="error-input" oninput="buildErrorPrompt()" placeholder="Ej: FirebaseError: Missing or insufficient permissions..." class="w-full h-32 p-3 rounded-lg bg-custom-dark border border-custom text-red-400 font-mono text-xs focus:outline-none"></textarea>
+                <div class="space-y-2">
+                    <label class="block text-xs text-gray-300">Pilar afectado o qué estabas haciendo:</label>
+                    <input type="text" id="error-context" oninput="buildErrorPrompt()" placeholder="Ej: Ocurre en el Pilar 08/09 al intentar sincronizar con Firebase" class="w-full p-2.5 rounded-lg bg-custom-dark border border-custom text-white text-xs">
+                </div>
+            </div>
+
+            <div class="flex flex-col justify-between bg-custom-dark border border-custom rounded-xl p-6 shadow-md">
+                <div class="space-y-3">
+                    <h3 class="text-lg font-bold text-orange-400 flex items-center gap-2">📋 Consulta Lista para Reparar</h3>
+                    <div id="error-prompt-result" class="p-4 bg-black/40 rounded-lg font-mono text-xs text-gray-300 border border-custom select-all whitespace-pre-wrap leading-relaxed min-h-[140px]">Pega un error a la izquierda para generar la consulta...</div>
+                </div>
+                <button onclick="copyRawText(document.getElementById('error-prompt-result').textContent)" class="mt-4 w-full bg-btn-primary text-white py-2.5 rounded-lg text-sm font-medium shadow cursor-pointer">✨ Copiar Petición de Corrección</button>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 8: REGISTRO DE PROYECTOS & HISTORIAL -->
+        <section id="tab-proyectos" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-custom-card border border-custom rounded-xl p-6 space-y-4 shadow-md">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">📊 Mis Proyectos PWA</h3>
+                <div class="space-y-3">
+                    <input type="text" id="proj-nombre" placeholder="Nombre de la App (Ej: Control de Gastos)" class="w-full p-2.5 rounded bg-custom-dark border border-custom text-white text-xs">
+                    <input type="text" id="proj-version" placeholder="Versión actual (Ej: v1.2.0)" class="w-full p-2.5 rounded bg-custom-dark border border-custom text-white text-xs">
+                    <textarea id="proj-notas" placeholder="Notas técnicas (Ej: Usa IndexedDB + Firebase Firestore + GitHub Pages)." class="w-full h-20 p-2.5 rounded bg-custom-dark border border-custom text-white text-xs"></textarea>
+                    <button onclick="guardarProyecto()" class="w-full bg-btn-primary text-white py-2.5 rounded-lg text-xs font-bold cursor-pointer">+ Guardar Proyecto en IndexedDB</button>
+                </div>
+                <div id="lista-proyectos" class="space-y-2 mt-4 max-h-56 overflow-y-auto"></div>
+            </div>
+
+            <div class="bg-custom-card border border-custom rounded-xl p-6 space-y-4 shadow-md">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">💾 Peticiones Guardadas</h3>
+                <div id="lista-prompts-guardados" class="space-y-3 max-h-96 overflow-y-auto text-xs">
+                    <p class="text-gray-500">No hay peticiones guardadas aún.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER CON SELLO OFICIAL MEDBASHA -->
+    <footer class="bg-custom-dark border-t border-custom py-3 px-4 sm:px-6 text-xs text-gray-500 mt-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <span>DevDiccio & Prompt Builder v1.5.0 — Ecosistema Completo 12 Pilares</span>
+            <div class="inline-flex items-center gap-1.5 opacity-60 hover:opacity-100 transition select-none">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#9ca3af" stroke-width="1.8" fill="#18181b"/>
+                    <text x="12" y="14.5" text-anchor="middle" fill="#e5e7eb" font-size="7.5" font-family="monospace" font-weight="bold">MB</text>
+                </svg>
+                <span class="text-[11px] font-mono tracking-wide text-gray-400">medbasha</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL DE BIENVENIDA / TUTORIAL -->
+    <div id="tutorial-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-custom-card border border-custom rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center gap-3 border-b border-custom pb-3">
+                <span class="text-2xl">🏛️</span>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Bienvenido a DevDiccio v1.5.0</h3>
+                    <p class="text-xs text-gray-400">Mapa completo: de tu móvil hasta Firebase y Google Cloud</p>
+                </div>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm text-gray-300 leading-relaxed">
+                <p><strong class="text-orange-400">1. 📱 Bloque A (Pilares 01–07):</strong> Todo lo que vive dentro del teléfono (HTML, CSS, JS, IndexedDB, manifest, sw.js y empaquetado APK).</p>
+                <p><strong class="text-sky-400">2. ☁️ Bloque B (Pilares 08–12):</strong> Lo que conecta tu app con el exterior sin fallos: Firebase en tiempo real, Reglas de Seguridad, Google Cloud / API Keys, permisos de hardware y respaldos JSON.</p>
+                <p><strong class="text-green-400">3. 🛠️ Diccionario, Sandbox y Constructor:</strong> Consulta términos cuando hablemos de un proyecto o copia órdenes exactas con un toque.</p>
+                <p class="text-xs text-gray-400 pt-1">Pulsa el botón <strong>?</strong> en la cabecera cuando quieras volver a leer esta guía.</p>
+            </div>
+            <button onclick="closeTutorialModal()" class="w-full bg-btn-success text-white font-bold py-3 rounded-xl text-sm shadow-lg transition cursor-pointer">
+                ¡Entendido!
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN INTERNO -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-custom-card border border-custom rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <h4 class="text-base font-bold text-white" id="confirm-title">Confirmar acción</h4>
+            <p class="text-xs sm:text-sm text-gray-300" id="confirm-msg">¿Estás seguro?</p>
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2 rounded-lg bg-zinc-800 border border-custom text-gray-300 text-xs font-medium cursor-pointer">Cancelar</button>
+                <button id="confirm-accept-btn" class="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer">Vaciar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST INTERNA -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- LÓGICA JAVASCRIPT UNIFICADA CON INDEXEDDB -->
+    <script>
+        // ==========================================
+        // 1. REGISTRO DE SERVICE WORKER OFFLINE
+        // ==========================================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        // ==========================================
+        // 2. SISTEMA DE NOTIFICACIONES TOAST Y MODALES
+        // ==========================================
+        function showToast(mensaje, tipo = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colorClass = tipo === 'error'
+                ? 'border-red-500/50 text-red-300 bg-zinc-900'
+                : 'border-green-500/50 text-green-300 bg-zinc-900';
+
+            toast.className = `px-4 py-2.5 rounded-xl border ${colorClass} text-xs font-medium shadow-xl transition-all duration-300 flex items-center gap-2`;
+            toast.innerHTML = `<span>${tipo === 'error' ? '⚠️' : '✅'}</span><span>${mensaje}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, msg, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+        document.getElementById('confirm-accept-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        function openTutorialModal() {
+            document.getElementById('tutorial-modal').classList.remove('hidden');
+        }
+        async function closeTutorialModal() {
+            document.getElementById('tutorial-modal').classList.add('hidden');
+            await idbPut('config', { key: 'tutorial_visto_v150', value: true });
+        }
+
+        // ==========================================
+        // 3. CAPA DE BASE DE DATOS INDEXEDDB UNIFICADA
+        // ==========================================
+        const DB_NAME = 'DevDiccioDB';
+        const DB_VERSION = 1;
+        let dbInstance = null;
+
+        async function requestPersistentStorage() {
+            const badge = document.getElementById('persist-badge');
+            if (navigator.storage && navigator.storage.persist) {
+                try {
+                    const granted = await navigator.storage.persist();
+                    if (badge) {
+                        badge.textContent = granted ? '🛡️ Storage Persistente Activo' : '💾 IndexedDB Activo';
+                    }
+                } catch (e) {
+                    if (badge) badge.textContent = '💾 IndexedDB Activo';
+                }
+            }
+        }
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                if (dbInstance) return resolve(dbInstance);
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('proyectos')) {
+                        db.createObjectStore('proyectos', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('prompts')) {
+                        db.createObjectStore('prompts', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!db.objectStoreNames.contains('config')) {
+                        db.createObjectStore('config', { keyPath: 'key' });
+                    }
+                };
+
+                request.onsuccess = (event) => {
+                    dbInstance = event.target.result;
+                    resolve(dbInstance);
+                };
+                request.onerror = (event) => reject(event.target.error);
+            });
+        }
+
+        async function idbGetAll(storeName) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbGet(storeName, key) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).get(key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbAdd(storeName, data) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).add(data);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbPut(storeName, data) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).put(data);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbDelete(storeName, id) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).delete(id);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbClearAllStores() {
+            const db = await initDB();
+            const stores = ['proyectos', 'prompts', 'config'];
+            for (const s of stores) {
+                await new Promise((resolve) => {
+                    const tx = db.transaction(s, 'readwrite');
+                    tx.objectStore(s).clear();
+                    tx.oncomplete = () => resolve();
+                });
+            }
+        }
+
+        // ==========================================
+        // 4. MAPA COMPLETO DE LOS 12 PILARES
+        // ==========================================
+        const PILARES_APP = [
+            // BLOQUE A: LOCAL (01 - 07)
+            {
+                id: 'html',
+                bloque: 'local',
+                num: '01',
+                nombre: 'HTML',
+                subtitulo: 'Cimientos y Pantalla',
+                icono: '🏗️',
+                archivo: 'index.html (etiquetas <header>, <main>, <input>, <button>)',
+                analogia: 'Es el chasis y la carrocería: coloca cada botón, formulario y tarjeta en su sitio dentro de la pantalla.',
+                reglaOro: 'Incluir siempre viewport-fit=cover para evitar encogimientos o recortes en móviles Android 10–13+.',
+                codigoEjemplo: `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">`,
+                ordenIA: 'Estructura el HTML semántico con viewport-fit=cover, cabecera sticky y botones táctiles claros.'
+            },
+            {
+                id: 'css',
+                bloque: 'local',
+                num: '02',
+                nombre: 'CSS / Tailwind',
+                subtitulo: 'Diseño y Giro Horizontal',
+                icono: '🎨',
+                archivo: 'index.html (<style> + Tailwind CSS)',
+                analogia: 'Es la pintura, el modo oscuro de alto contraste y la adaptación automática cuando giras el móvil o tablet en horizontal.',
+                reglaOro: 'Usar min-height: 100vh antes de 100dvh, respetar safe-area-inset y añadir @media (orientation: landscape).',
+                codigoEjemplo: `@media (orientation: landscape) {\n  .rejilla { grid-template-columns: repeat(2, 1fr); }\n}`,
+                ordenIA: 'Aplica tema oscuro en escala de grises, zonas seguras safe-area y adaptación responsive @media (orientation: landscape).'
+            },
+            {
+                id: 'js',
+                bloque: 'local',
+                num: '03',
+                nombre: 'JavaScript',
+                subtitulo: 'Cerebro y Validaciones',
+                icono: '🧠',
+                archivo: 'index.html (<script> principal)',
+                analogia: 'Es la centralita electrónica: calcula horas, detecta pulsaciones, valida datos obligatorios y controla las ventanas internas.',
+                reglaOro: 'Prohibido usar alert(), confirm() o prompt() nativos; usar siempre notificaciones toast y modales propios.',
+                codigoEjemplo: `if (!datoObligatorio) {\n  showToast("Completa este campo antes de guardar", "error");\n}`,
+                ordenIA: 'Programa la lógica en JavaScript con validación inmediata y modales/toast propios (sin alert() nativos).'
+            },
+            {
+                id: 'indexeddb',
+                bloque: 'local',
+                num: '04',
+                nombre: 'IndexedDB',
+                subtitulo: 'Caja Fuerte Local',
+                icono: '🗄️',
+                archivo: 'index.html (API indexedDB + storage.persist)',
+                analogia: 'Es la memoria interna de gran capacidad del teléfono: guarda tus registros de forma ordenada incluso sin cobertura.',
+                reglaOro: 'Usar siempre IndexedDB en lugar de localStorage y activar navigator.storage.persist() al arrancar.',
+                codigoEjemplo: `navigator.storage.persist();\nconst req = indexedDB.open("MiAppDB", 1);`,
+                ordenIA: 'Guarda todos los datos localmente usando IndexedDB unificado con protección navigator.storage.persist().'
+            },
+            {
+                id: 'manifest',
+                bloque: 'local',
+                num: '05',
+                nombre: 'manifest.json',
+                subtitulo: 'DNI Oficial PWA',
+                icono: '🪪',
+                archivo: 'manifest.json + icon.svg',
+                analogia: 'Es la ficha técnica que lee Android al instalar la app: le indica el nombre, el icono y que puede girar a horizontal.',
+                reglaOro: 'Configurar "display": "standalone", "orientation": "any" y rutas relativas puras (./).',
+                codigoEjemplo: `{\n  "name": "Mi App",\n  "display": "standalone",\n  "orientation": "any",\n  "start_url": "./index.html"\n}`,
+                ordenIA: 'Genera manifest.json limpio con display standalone, orientation any y rutas relativas ./.'
+            },
+            {
+                id: 'sw',
+                bloque: 'local',
+                num: '06',
+                nombre: 'sw.js',
+                subtitulo: 'Motor Offline y Caché',
+                icono: '⚡',
+                archivo: 'sw.js (Service Worker)',
+                analogia: 'Es el depósito de reserva: guarda una copia de la app dentro del móvil para abrir al instante sin internet.',
+                reglaOro: 'Cambiar el nombre de CACHE_NAME (ej. app-v1-5-0) en cada actualización para reemplazar archivos viejos sin errores.',
+                codigoEjemplo: `const CACHE_NAME = 'mi-app-v1-5-0';\nself.addEventListener('install', e => self.skipWaiting());`,
+                ordenIA: 'Crea un sw.js con caché versionada dinámica (CACHE_NAME) para que funcione offline y actualice limpio.'
+            },
+            {
+                id: 'empaquetado',
+                bloque: 'local',
+                num: '07',
+                nombre: 'Empaquetado',
+                subtitulo: 'GitHub Pages y APK/AAB',
+                icono: '📦',
+                archivo: 'GitHub Pages (HTTPS) -> PWABuilder',
+                analogia: 'Es la fábrica final: GitHub Pages publica tu web con candado seguro HTTPS y PWABuilder la convierte en paquete Android.',
+                reglaOro: 'Mantener todos los archivos en la raíz del repositorio sin enlaces sospechosos ni redirecciones.',
+                codigoEjemplo: `1. Subir archivos a GitHub Pages (HTTPS)\n2. Analizar URL en PWABuilder\n3. Generar .apk o .aab firmado`,
+                ordenIA: 'Organiza los archivos en estructura plana en raíz listos para GitHub Pages y PWABuilder sin advertencias.'
+            },
+
+            // BLOQUE B: NUBE, FIREBASE, GOOGLE CLOUD Y APIS (08 - 12)
+            {
+                id: 'firebase',
+                bloque: 'cloud',
+                num: '08',
+                nombre: 'Firebase Sync',
+                subtitulo: 'Firestore y Realtime DB',
+                icono: '🔥',
+                archivo: 'SDK Firebase en index.html (Firestore / Realtime)',
+                analogia: 'Es la radio de largo alcance entre dispositivos: si guardas un dato en el móvil, aparece al segundo en tu tablet o en el móvil de un compañero. Firestore guarda documentos ordenados; Realtime Database transmite estados al milisegundo.',
+                reglaOro: 'Combinar siempre IndexedDB (para no depender de cobertura) con Firebase en la nube para sincronizar cuando haya red.',
+                codigoEjemplo: `// Escuchar cambios en tiempo real desde la nube:\nonSnapshot(collection(db, "turnos"), (snap) => {\n  actualizarListaEnPantalla(snap.docs);\n});`,
+                ordenIA: 'Sincroniza IndexedDB con Firebase Firestore en tiempo real mediante onSnapshot manteniendo funcionamiento offline.'
+            },
+            {
+                id: 'reglas',
+                bloque: 'cloud',
+                num: '09',
+                nombre: 'Reglas y Auth',
+                subtitulo: 'Permisos de Firebase',
+                icono: '🔐',
+                archivo: 'Consola Firebase -> Firestore / Realtime -> Reglas',
+                analogia: 'Es el guardia de seguridad de tu nube: decide quién puede leer o escribir datos. Muchas veces una app "deja de guardar" a los 30 días porque las reglas en modo prueba caducan automáticamente.',
+                reglaOro: 'Revisar siempre la pestaña "Reglas" (Rules) en Firebase para evitar bloqueos por fecha expirada y proteger los datos por usuario o grupo.',
+                codigoEjemplo: `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}`,
+                ordenIA: 'Incluye las Reglas de Seguridad de Firebase listas para pegar en consola sin fechas de caducidad de modo prueba.'
+            },
+            {
+                id: 'gcloud',
+                bloque: 'cloud',
+                num: '10',
+                nombre: 'Google Cloud',
+                subtitulo: 'API Keys y Cuotas',
+                icono: '☁️',
+                archivo: 'console.cloud.google.com -> Credenciales',
+                analogia: 'Es la central eléctrica que alimenta por detrás a Firebase, los mapas y la inteligencia artificial. Cada proyecto tiene una llave (API Key) y un límite gratuito diario muy amplio.',
+                reglaOro: 'Restringir las API Keys en Google Cloud por referente HTTP (ej. https://tuusuario.github.io/*) para que nadie pueda usar tu clave desde otra web.',
+                codigoEjemplo: `// Restricción recomendada en Google Cloud:\nTipo: Referentes HTTP (sitios web)\nURL permitida: https://*.github.io/*`,
+                ordenIA: 'Indícame qué servicios activar en Google Cloud y cómo restringir la API Key al dominio de GitHub Pages.'
+            },
+            {
+                id: 'apis',
+                bloque: 'cloud',
+                num: '11',
+                nombre: 'APIs del Móvil',
+                subtitulo: 'Voz, Audio, Push y GPS',
+                icono: '🎙️',
+                archivo: 'Web APIs (SpeechRecognition, AudioContext, FCM, WakeLock)',
+                analogia: 'Son los cables que conectan tu web con el hardware del teléfono: el micrófono para dictar o traducir, el altavoz para pitar, el GPS o las notificaciones cuando la pantalla está apagada.',
+                reglaOro: 'Activar audio o micrófono siempre tras un toque real del usuario (clic) y gestionar los permisos denegados con un aviso amable en pantalla.',
+                codigoEjemplo: `// Pedir permiso de micrófono o notificaciones de forma limpia:\nconst perm = await Notification.requestPermission();\nif (perm !== 'granted') showToast('Activa notificaciones en ajustes');`,
+                ordenIA: 'Integra la Web API necesaria iniciándola tras interacción del usuario y capturando errores de permisos sin fallos.'
+            },
+            {
+                id: 'versionado',
+                bloque: 'cloud',
+                num: '12',
+                nombre: 'Versiones y Backup',
+                subtitulo: 'Respaldo JSON y Control',
+                icono: '🛟',
+                archivo: 'Exportar / Importar JSON + Control de Versión',
+                analogia: 'Es el paracaídas de tus datos: aunque cambies de teléfono, borres el historial del navegador o reinstales la app, un archivo de copia de seguridad recupera toda tu información en un segundo.',
+                reglaOro: 'Incluir siempre botones de "Exportar Copia (.json)" e "Importar Copia" junto a un número de versión visible (ej. v1.5.0).',
+                codigoEjemplo: `// Exportar toda la base de datos a un archivo descargable:\nconst copia = JSON.stringify(todosLosRegistros, null, 2);\ndescargarArchivo(copia, 'respaldo-app.json');`,
+                ordenIA: 'Añade botones de Exportar e Importar copia de seguridad en formato JSON y muestra el número de versión visible.'
+            }
+        ];
+
+        let selectedDeptId = 'html';
+        let auditChecked = {};
+
+        async function loadAuditState() {
+            const saved = await idbGet('config', 'pwa_audit_state_v150');
+            if (saved && saved.value) {
+                auditChecked = saved.value;
+            }
+            renderDepartments();
+        }
+
+        async function toggleAuditItem(id) {
+            auditChecked[id] = !auditChecked[id];
+            await idbPut('config', { key: 'pwa_audit_state_v150', value: auditChecked });
+            renderDepartments();
+        }
+
+        async function resetAuditChecklist() {
+            auditChecked = {};
+            await idbPut('config', { key: 'pwa_audit_state_v150', value: auditChecked });
+            renderDepartments();
+            showToast('Checklist técnico reiniciado');
+        }
+
+        function selectDepartment(id) {
+            selectedDeptId = id;
+            renderDepartments();
+        }
+
+        function renderDepartments() {
+            const gridLocal = document.getElementById('dept-grid-local');
+            const gridCloud = document.getElementById('dept-grid-cloud');
+            const detail = document.getElementById('dept-detail-panel');
+            const checklist = document.getElementById('dept-checklist');
+            const scoreEl = document.getElementById('pwa-audit-score');
+
+            gridLocal.innerHTML = '';
+            gridCloud.innerHTML = '';
+            checklist.innerHTML = '';
+            let completedCount = 0;
+
+            PILARES_APP.forEach((pilar) => {
+                const isSelected = pilar.id === selectedDeptId;
+                const isChecked = !!auditChecked[pilar.id];
+                if (isChecked) completedCount++;
+
+                const activeBorder = pilar.bloque === 'cloud'
+                    ? 'bg-zinc-800 border-sky-500 shadow-lg ring-1 ring-sky-500/40'
+                    : 'bg-zinc-800 border-orange-500 shadow-lg ring-1 ring-orange-500/40';
+
+                const btn = document.createElement('button');
+                btn.onclick = () => selectDepartment(pilar.id);
+                btn.className = `p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    isSelected ? activeBorder : 'bg-custom-dark border-custom hover:border-zinc-500'
+                }`;
+                btn.innerHTML = `
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-[10px] font-mono ${pilar.bloque === 'cloud' ? 'text-sky-400' : 'text-gray-500'}">PILAR ${pilar.num}</span>
+                        <span class="text-base">${pilar.icono}</span>
+                    </div>
+                    <div class="font-bold text-xs sm:text-sm text-white truncate">${pilar.nombre}</div>
+                    <div class="text-[10px] text-gray-400 truncate">${pilar.subtitulo}</div>
+                `;
+
+                if (pilar.bloque === 'cloud') {
+                    gridCloud.appendChild(btn);
+                } else {
+                    gridLocal.appendChild(btn);
+                }
+
+                // Item de Checklist
+                const row = document.createElement('label');
+                row.className = 'flex items-center justify-between p-2 rounded-lg bg-black/30 border border-custom/70 cursor-pointer hover:border-zinc-500';
+                row.innerHTML = `
+                    <span class="flex items-center gap-2 text-gray-200">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAuditItem('${pilar.id}')" class="accent-green-500">
+                        <span><strong>${pilar.num}.</strong> ${pilar.nombre}</span>
+                    </span>
+                    <span class="text-[10px] font-mono ${isChecked ? 'text-green-400' : 'text-gray-500'}">${isChecked ? 'OK' : 'Pendiente'}</span>
+                `;
+                checklist.appendChild(row);
+            });
+
+            scoreEl.textContent = `${completedCount} / 12 listos`;
+
+            // Panel central detallado
+            const current = PILARES_APP.find(d => d.id === selectedDeptId) || PILARES_APP[0];
+            const badgeColor = current.bloque === 'cloud' ? 'text-sky-400' : 'text-orange-400';
+            const bloqueLabel = current.bloque === 'cloud' ? 'BLOQUE B: NUBE, CLOUD Y APIS' : 'BLOQUE A: APP EN EL MÓVIL';
+
+            detail.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-custom pb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">${current.icono}</span>
+                        <div>
+                            <div class="text-[11px] font-mono ${badgeColor}">${bloqueLabel} · PILAR ${current.num} DE 12</div>
+                            <h3 class="text-xl font-bold text-white">${current.nombre} — ${current.subtitulo}</h3>
+                        </div>
+                    </div>
+                    <span class="text-xs font-mono px-2.5 py-1 rounded bg-black/40 border border-custom text-gray-300 self-start sm:self-center">
+                        📁 ${current.archivo}
+                    </span>
+                </div>
+
+                <div class="space-y-3 text-sm">
+                    <div class="bg-black/30 p-3.5 rounded-xl border border-custom/60">
+                        <div class="text-xs font-bold text-sky-400 uppercase mb-1">💡 Qué es y por qué importa</div>
+                        <p class="text-gray-300 leading-relaxed">${current.analogia}</p>
+                    </div>
+
+                    <div class="bg-orange-500/10 p-3.5 rounded-xl border border-orange-500/30">
+                        <div class="text-xs font-bold text-orange-400 uppercase mb-1">🛡️ Regla de Oro (Para evitar fallos)</div>
+                        <p class="text-gray-200 leading-relaxed">${current.reglaOro}</p>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-mono text-gray-400 mb-1">Ejemplo técnico real:</div>
+                        <pre class="bg-black/60 p-3 rounded-lg border border-custom font-mono text-xs text-green-400 overflow-x-auto">${escapeHtml(current.codigoEjemplo)}</pre>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-custom/50">
+                    <span class="text-xs text-gray-400">¿Quieres aplicar este pilar en una petición?</span>
+                    <button onclick="copyDeptOrder('${current.id}')" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-btn-primary text-white text-xs font-bold cursor-pointer">
+                        📋 Copiar orden para pedir ${current.nombre}
+                    </button>
+                </div>
+            `;
+        }
+
+        function copyDeptOrder(id) {
+            const pilar = PILARES_APP.find(d => d.id === id);
+            if (pilar) copyRawText(pilar.ordenIA);
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // ==========================================
+        // 5. DICCIONARIO AMPLIADO (18 TÉRMINOS CLAVE)
+        // ==========================================
+        const DB_TERMINOS = [
+            { palabra: "Firebase Firestore", categoria: "nube", definicion: "Base de datos en la nube de Google organizada por colecciones y documentos. Sincroniza datos en tiempo real entre móvil, tablet y varios usuarios.", ejemplo: "Guardar registros de trabajo o listas compartidas en la nube.", prompt: "Conecta la app a Firebase Firestore sincronizando los registros en tiempo real." },
+            { palabra: "Firebase Realtime Database", categoria: "nube", definicion: "Base de datos en la nube ultra-rápida en formato árbol JSON. Ideal para estados instantáneos, avisos de retraso o transmisión en directo.", ejemplo: "Actualizar al instante el estado de un canal de radio o posición.", prompt: "Usa Firebase Realtime Database para sincronización instantánea de baja latencia." },
+            { palabra: "Reglas de Seguridad (Firebase Rules)", categoria: "nube", definicion: "Filtros en la consola de Firebase que autorizan o bloquean lecturas y escrituras. En modo prueba caducan a los 30 días y bloquean la app.", ejemplo: "Evitar el error 'Missing or insufficient permissions' tras un mes de uso.", prompt: "Dame las Reglas de Seguridad de Firebase configuradas sin caducidad de modo prueba." },
+            { palabra: "Google Cloud Console", categoria: "nube", definicion: "Panel central de Google donde se gestionan los proyectos, facturación gratuita, credenciales y APIs que usan Firebase y los servicios de Google.", ejemplo: "Activar una API o revisar que un proyecto no tenga restricciones bloqueadas.", prompt: "Indícame los pasos exactos en Google Cloud Console para configurar las credenciales." },
+            { palabra: "API Key (Clave de API)", categoria: "nube", definicion: "Código identificador que conecta tu aplicación con un servicio externo (Firebase, mapas, IA). Debe restringirse por dominio web para mayor seguridad.", ejemplo: "Limitar la clave en Google Cloud para que solo funcione desde tu dominio github.io.", prompt: "Configura la conexión usando una API Key restringida al dominio oficial de GitHub Pages." },
+            { palabra: "API (Interfaz de Programación)", categoria: "apis", definicion: "Puente de comunicación que permite a tu código pedir funciones a otro sistema (por ejemplo, al micrófono del móvil, a un traductor o a la nube).", ejemplo: "Usar la Web Speech API para convertir tu voz en texto sin escribir un motor propio.", prompt: "Integra la API correspondiente con manejo de errores si el navegador no la soporta." },
+            { palabra: "Web Speech & AudioContext API", categoria: "apis", definicion: "APIs nativas del navegador para reconocer voz, leer texto en voz alta o emitir pitidos y tonos de alerta en el altavoz del móvil.", ejemplo: "Traductor por voz o aviso sonoro cuando llega un mensaje importante.", prompt: "Usa Web Speech API / AudioContext iniciando el audio tras interacción del usuario." },
+            { palabra: "FCM y Wake Lock", categoria: "apis", definicion: "Firebase Cloud Messaging (notificaciones Push) y Wake Lock (mantener pantalla/procesos despiertos) para avisos críticos.", ejemplo: "Evitar que el móvil duerma una alarma o un aviso en tiempo real.", prompt: "Implementa Wake Lock y notificaciones limpias para mantener activa la sesión cuando sea necesario." },
+            { palabra: "Copia de Seguridad JSON", categoria: "datos", definicion: "Archivo de texto estructurado (.json) que exporta toda tu base de datos IndexedDB para guardarla a salvo o pasarla a otro teléfono.", ejemplo: "Exportar todos tus registros antes de cambiar de móvil.", prompt: "Añade botones de Exportar e Importar copia de seguridad completa en formato JSON." },
+            { palabra: "IndexedDB", categoria: "datos", definicion: "Base de datos local estructurada integrada en el navegador. Mucho más potente y segura que localStorage para guardar registros.", ejemplo: "Guardar turnos, gastos o historiales completos sin perder datos.", prompt: "Usa IndexedDB unificado con navigator.storage.persist() para guardar todos los registros." },
+            { palabra: "navigator.storage.persist()", categoria: "datos", definicion: "Instrucción que pide al sistema Android/Chrome proteger la base de datos IndexedDB como almacenamiento persistente.", ejemplo: "Evitar que el sistema borre tus datos si queda poco espacio.", prompt: "Incluye navigator.storage.persist() al iniciar la base de datos IndexedDB." },
+            { palabra: "manifest.json", categoria: "arquitectura", definicion: "Archivo JSON que identifica la PWA ante Android/iOS: define nombre, iconos, pantalla completa (standalone) y giro libre (orientation: any).", ejemplo: "Permite instalar la app en el escritorio sin barra de navegador.", prompt: "Crea el manifest.json con display standalone, orientation any y rutas relativas ./." },
+            { palabra: "sw.js (Service Worker)", categoria: "arquitectura", definicion: "Script en segundo plano que gestiona la caché offline (CACHE_NAME) para que la app abra sin conexión a internet.", ejemplo: "Consultar datos dentro de un túnel o sin cobertura.", prompt: "Implementa un sw.js con caché versionada para funcionamiento 100% offline." },
+            { palabra: "PWABuilder", categoria: "arquitectura", definicion: "Herramienta oficial que empaqueta una PWA alojada en GitHub Pages en archivos .apk o .aab listos para Android y Google Play.", ejemplo: "Convertir tu web en una app Android instalable sin usar Android Studio.", prompt: "Prepara la estructura de archivos limpia y válida para empaquetar con PWABuilder." },
+            { palabra: "HTTPS y CORS", categoria: "arquitectura", definicion: "HTTPS es el candado de seguridad obligatorio (como en GitHub Pages) para que funcionen las PWAs, el micrófono y Firebase. CORS controla qué webs pueden conectarse.", ejemplo: "Sin HTTPS el navegador bloquea el Service Worker y el micrófono.", prompt: "Asegura compatibilidad total con entornos HTTPS de GitHub Pages." },
+            { palabra: "viewport-fit=cover", categoria: "frontend", definicion: "Directiva HTML en la metaetiqueta viewport que evita recortes o encogimientos de pantalla en móviles Android modernos y modo horizontal.", ejemplo: "Evitar bandas negras o desbordamientos al girar el móvil.", prompt: "Configura el viewport con viewport-fit=cover y adaptación responsive landscape." },
+            { palabra: "Modales y Toast Internos", categoria: "frontend", definicion: "Ventanas emergentes y avisos creados dentro del propio HTML/CSS en lugar de usar alert() o confirm() del navegador.", ejemplo: "Evitar que aparezca el mensaje '... dice:' con la URL web.", prompt: "Usa exclusivamente modales internos y notificaciones toast; nunca uses alert() ni confirm()." },
+            { palabra: "Event Listener y Async/Await", categoria: "frontend", definicion: "Event Listener detecta clics; Async/Await permite esperar respuestas de IndexedDB o Firebase sin congelar la pantalla.", ejemplo: "Mostrar un aviso mientras se guarda un dato en la nube.", prompt: "Usa async/await y event listeners limpios para mantener la interfaz fluida." }
+        ];
+
+        const SNIPPETS_MAP = {
+            idb: `if (navigator.storage && navigator.storage.persist) {\n    navigator.storage.persist();\n}\nconst req = indexedDB.open("MiAppDB", 1);\nreq.onupgradeneeded = (e) => {\n    const db = e.target.result;\n    if (!db.objectStoreNames.contains("registros")) {\n        db.createObjectStore("registros", { keyPath: "id", autoIncrement: true });\n    }\n};`,
+            fb: `import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";\n\nonSnapshot(collection(db, "registros"), (snapshot) => {\n    const lista = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));\n    pintarEnPantalla(lista);\n});`,
+            rules: `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /usuarios/{userId}/{document=**} {\n      allow read, write: if request.auth != null && request.auth.uid == userId;\n    }\n  }\n}`,
+            json: `function descargarCopiaJSON(datos, nombreArchivo) {\n    const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });\n    const a = document.createElement("a");\n    a.href = URL.createObjectURL(blob);\n    a.download = nombreArchivo + ".json";\n    a.click();\n}`
+        };
+
+        function copySnippetByKey(key) {
+            if (SNIPPETS_MAP[key]) copyRawText(SNIPPETS_MAP[key]);
+        }
+
+        // ==========================================
+        // 6. NAVEGACIÓN Y FILTROS
+        // ==========================================
+        function switchTab(tabId) {
+            const tabs = ['departamentos', 'diccionario', 'anatomia', 'constructor', 'practica', 'sandbox', 'snippets', 'debugger', 'proyectos'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`btn-${t}`).className = "whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-gray-400 hover:text-white cursor-pointer";
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabId}`).className = "whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition bg-btn-primary text-white cursor-pointer";
+            
+            if (tabId === 'sandbox') actualizarVisorIndexedDB();
+        }
+
+        let currentCategory = 'todos';
+        function renderTerms(data) {
+            const container = document.getElementById('terms-container');
+            container.innerHTML = '';
+            if (data.length === 0) {
+                container.innerHTML = `<p class="text-gray-500 text-sm col-span-2 py-4">No se encontraron términos coincidentes.</p>`;
+                return;
+            }
+            data.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = "bg-custom-card border border-custom rounded-xl p-5 space-y-3 shadow transition hover:border-zinc-500";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <h4 class="text-md font-bold text-white">${item.palabra}</h4>
+                        <span class="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded bg-black/40 text-orange-400 border border-custom shrink-0">${item.categoria}</span>
+                    </div>
+                    <p class="text-sm text-gray-300 leading-relaxed">${item.definicion}</p>
+                    <div class="text-xs text-gray-400 bg-black/20 p-2.5 rounded border border-custom/50"><strong>📌 Ejemplo:</strong> ${item.ejemplo}</div>
+                    <div class="pt-2 flex justify-between items-center border-t border-custom/40">
+                        <span class="text-xs text-gray-500 font-mono">Orden técnica:</span>
+                        <button class="copy-term-btn text-xs text-orange-400 hover:underline cursor-pointer">📋 Copiar orden</button>
+                    </div>
+                `;
+                card.querySelector('.copy-term-btn').addEventListener('click', () => copyRawText(item.prompt));
+                container.appendChild(card);
+            });
+        }
+
+        function filterCategory(cat, btnEl) {
+            currentCategory = cat;
+            const buttons = document.getElementById('filter-tags').getElementsByTagName('button');
+            for (let btn of buttons) {
+                btn.className = "px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-gray-400 border border-custom hover:text-white cursor-pointer";
+            }
+            if (btnEl) {
+                btnEl.className = "px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30 cursor-pointer";
+            }
+            filterTerms();
+        }
+
+        function filterTerms() {
+            const query = document.getElementById('search-bar').value.toLowerCase();
+            let filtered = DB_TERMINOS;
+            if (currentCategory !== 'todos') filtered = filtered.filter(item => item.categoria === currentCategory);
+            if (query) {
+                filtered = filtered.filter(item =>
+                    item.palabra.toLowerCase().includes(query) ||
+                    item.definicion.toLowerCase().includes(query)
+                );
+            }
+            renderTerms(filtered);
+        }
+
+        // ==========================================
+        // 7. ANATOMÍA DEL CÓDIGO
+        // ==========================================
+        const ANATOMY_DATA = {
+            manifest: { titulo: "Pilar 05: manifest.json", desc: "Enlaza la identidad de la PWA usando ruta relativa (./manifest.json) para que Android permita instalarla a pantalla completa y girar a horizontal." },
+            cdn: { titulo: "Pilar 02: CSS / Tailwind", desc: "Aplica estilos visuales responsivos, colores oscuros de alto contraste y adaptación a orientación horizontal." },
+            html: { titulo: "Pilar 01: Estructura HTML", desc: "Define los contenedores, títulos, formularios y botones que ve el usuario en pantalla." },
+            firebase: { titulo: "Pilares 08 y 10: Firebase + Google Cloud", desc: "Conecta tu app mediante las credenciales del proyecto de Google Cloud para leer y escribir datos en la nube en tiempo real." },
+            listener: { titulo: "Pilares 03, 04 y 08: Flujo Completo", desc: "Al pulsar el botón, primero asegura el dato en IndexedDB (local sin internet) y luego lo sincroniza con Firebase en la nube." },
+            sw: { titulo: "Pilar 06: Service Worker (sw.js)", desc: "Registra el trabajador en segundo plano para cachear los archivos y permitir abrir la app sin cobertura." }
+        };
+
+        function showAnatomy(key) {
+            const data = ANATOMY_DATA[key];
+            document.getElementById('anatomy-info').innerHTML = `
+                <h3 class="text-lg font-bold text-orange-400 mb-2">🎯 ${data.titulo}</h3>
+                <p class="text-gray-300 text-sm leading-relaxed">${data.desc}</p>
+                <button onclick="resetAnatomy()" class="mt-4 text-xs text-gray-400 hover:text-white underline cursor-pointer">Volver a vista general</button>
+            `;
+        }
+
+        function resetAnatomy() {
+            document.getElementById('anatomy-info').innerHTML = `
+                <h3 class="text-lg font-bold text-white mb-2"><span class="text-accent-orange">💡</span> Anatomía Completa (Móvil + Nube)</h3>
+                <p class="text-gray-400 text-sm leading-relaxed">Haz clic en cualquiera de las secciones resaltadas dentro del código de la izquierda para entender cómo se unen el almacenamiento local (IndexedDB) y la nube (Firebase).</p>
+            `;
+        }
+
+        // ==========================================
+        // 8. CONSTRUCTOR DE PROMPTS
+        // ==========================================
+        function buildPrompt() {
+            const tipo = document.getElementById('p-tipo').value;
+            const datos = document.getElementById('p-datos').value;
+            const objetivo = document.getElementById('p-objetivo').value.trim() || "[Describe el objetivo principal de la app]";
+            const checkboxes = document.querySelectorAll('#tab-constructor input[type="checkbox"]:checked');
+            let comp = [];
+            checkboxes.forEach(cb => comp.push(cb.value));
+            
+            const promptCompleto = `Por favor, actúa como programador senior especialista en PWAs y Firebase. Necesito que desarrolles ${tipo}.\n\n` +
+                `**Objetivo de la App:** ${objetivo}.\n\n` +
+                `**Requisitos Técnicos (Ecosistema Completo):**\n` +
+                `* Datos y Nube: Implementa ${datos}.\n` +
+                `* Interfaz y APIs: ${comp.length > 0 ? comp.join(', ') : 'Diseño limpio, oscuro y responsivo'}.\n` +
+                `* Compatibilidad móvil: Rutas relativas puras (./), manifest.json con "orientation": "any" y sw.js con caché versionada.\n\n` +
+                `Entrega el código completo, limpio, seguro y listo para subir a GitHub Pages.`;
+
+            document.getElementById('prompt-result').textContent = promptCompleto;
+        }
+
+        // ==========================================
+        // 9. FLASHCARDS
+        // ==========================================
+        let currentCardIndex = 0;
+        function updateCard() {
+            document.getElementById('card-inner').classList.remove('rotate-y-180');
+            const item = DB_TERMINOS[currentCardIndex];
+            document.getElementById('card-category').textContent = item.categoria;
+            document.getElementById('card-question').textContent = `¿Qué función cumple ${item.palabra}?`;
+            document.getElementById('card-answer').textContent = item.definicion;
+            document.getElementById('card-counter').textContent = `${currentCardIndex + 1} / ${DB_TERMINOS.length}`;
+        }
+        function flipCard() {
+            document.getElementById('card-inner').classList.toggle('rotate-y-180');
+        }
+        function nextCard() { currentCardIndex = (currentCardIndex + 1) % DB_TERMINOS.length; updateCard(); }
+        function prevCard() { currentCardIndex = (currentCardIndex - 1 + DB_TERMINOS.length) % DB_TERMINOS.length; updateCard(); }
+
+        // ==========================================
+        // 10. SANDBOX JS & VISOR INDEXEDDB
+        // ==========================================
+        function ejecutarSandbox() {
+            const code = document.getElementById('sandbox-code').value;
+            const output = document.getElementById('sandbox-output');
+            output.textContent = "";
+            let logs = [];
+            const customConsole = {
+                log: (...args) => logs.push(args.join(" ")),
+                error: (...args) => logs.push("❌ " + args.join(" "))
+            };
+            try {
+                const runCode = new Function('console', code);
+                runCode(customConsole);
+                output.textContent = logs.length > 0 ? logs.join("\n") : "✅ Código ejecutado sin salida en consola.";
+            } catch (err) {
+                output.textContent = "❌ Error de sintaxis/ejecución: " + err.message;
+            }
+        }
+
+        async function actualizarVisorIndexedDB() {
+            const viewer = document.getElementById('storage-viewer');
+            try {
+                const proyectos = await idbGetAll('proyectos');
+                const prompts = await idbGetAll('prompts');
+                const config = await idbGetAll('config');
+                const snapshot = {
+                    baseDeDatos: DB_NAME,
+                    almacenes: {
+                        proyectos: proyectos,
+                        prompts: prompts,
+                        config: config
+                    }
+                };
+                viewer.textContent = JSON.stringify(snapshot, null, 2);
+            } catch (e) {
+                viewer.textContent = "Error al leer IndexedDB: " + e.message;
+            }
+        }
+
+        function pedirConfirmacionBorradoDB() {
+            openConfirmModal(
+                'Vaciar IndexedDB',
+                'Se borrarán todos los proyectos, peticiones guardadas y el estado del checklist de esta app. ¿Continuar?',
+                async () => {
+                    await idbClearAllStores();
+                    auditChecked = {};
+                    renderDepartments();
+                    await actualizarVisorIndexedDB();
+                    await cargarProyectos();
+                    await cargarPromptsGuardados();
+                    showToast('Base de datos IndexedDB vaciada');
+                }
+            );
+        }
+
+        // ==========================================
+        // 11. DEBUGGER DE ERRORES
+        // ==========================================
+        function buildErrorPrompt() {
+            const err = document.getElementById('error-input').value.trim();
+            const ctx = document.getElementById('error-context').value.trim();
+            if (!err) {
+                document.getElementById('error-prompt-result').textContent = "Pega un error a la izquierda para generar la consulta...";
+                return;
+            }
+            document.getElementById('error-prompt-result').textContent = 
+                `Tengo un error técnico en mi PWA:\n\n` +
+                `**Mensaje de Error:** \`${err}\`\n` +
+                (ctx ? `**Pilar / Contexto:** ${ctx}.\n` : '') +
+                `\nPor favor, dime en qué pilar está el fallo (Móvil, Firebase, Reglas o Google Cloud), explícame la causa de forma clara y dame la solución paso a paso sin usar alert() nativos.`;
+        }
+
+        // ==========================================
+        // 12. PROYECTOS Y PROMPTS EN INDEXEDDB
+        // ==========================================
+        async function guardarProyecto() {
+            const nom = document.getElementById('proj-nombre').value.trim();
+            const ver = document.getElementById('proj-version').value.trim();
+            const not = document.getElementById('proj-notas').value.trim();
+            if (!nom) {
+                showToast('Escribe el nombre del proyecto', 'error');
+                return;
+            }
+
+            await idbAdd('proyectos', {
+                nom,
+                ver: ver || 'v1.0.0',
+                not: not || 'App completa con 12 pilares',
+                fecha: new Date().toLocaleDateString('es-ES')
+            });
+
+            document.getElementById('proj-nombre').value = '';
+            document.getElementById('proj-version').value = '';
+            document.getElementById('proj-notas').value = '';
+            showToast('Proyecto guardado en IndexedDB');
+            await cargarProyectos();
+        }
+
+        async function cargarProyectos() {
+            const cont = document.getElementById('lista-proyectos');
+            const proys = await idbGetAll('proyectos');
+            cont.innerHTML = proys.length === 0
+                ? '<p class="text-xs text-gray-500">Sin proyectos registrados todavía.</p>'
+                : '';
+
+            proys.forEach((p) => {
+                const div = document.createElement('div');
+                div.className = 'p-3 bg-black/40 rounded-lg border border-custom flex justify-between items-start gap-2';
+                div.innerHTML = `
+                    <div>
+                        <div class="font-bold text-white text-xs">${escapeHtml(p.nom)} <span class="text-orange-400 font-mono">${escapeHtml(p.ver)}</span></div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(p.not)}</div>
+                    </div>
+                    <button class="text-xs text-red-400 hover:text-red-300 cursor-pointer px-1">✕</button>
+                `;
+                div.querySelector('button').addEventListener('click', async () => {
+                    await idbDelete('proyectos', p.id);
+                    showToast('Proyecto eliminado');
+                    await cargarProyectos();
+                });
+                cont.appendChild(div);
+            });
+        }
+
+        async function guardarPromptEnHistorial() {
+            const text = document.getElementById('prompt-result').textContent;
+            if (!text || text.includes('[Describe')) {
+                showToast('Escribe primero el objetivo de tu app', 'error');
+                return;
+            }
+            await idbAdd('prompts', {
+                fecha: new Date().toLocaleDateString('es-ES'),
+                text
+            });
+            showToast('Petición guardada en IndexedDB');
+            await cargarPromptsGuardados();
+        }
+
+        async function cargarPromptsGuardados() {
+            const cont = document.getElementById('lista-prompts-guardados');
+            const list = await idbGetAll('prompts');
+            cont.innerHTML = list.length === 0
+                ? '<p class="text-gray-500">No hay peticiones guardadas aún.</p>'
+                : '';
+
+            list.forEach((item) => {
+                const div = document.createElement('div');
+                div.className = 'p-3 bg-black/40 rounded-lg border border-custom space-y-2';
+                div.innerHTML = `
+                    <div class="flex justify-between text-gray-400 font-mono text-[10px]">
+                        <span>Guardado: ${item.fecha}</span>
+                        <button class="del-btn text-red-400 hover:underline cursor-pointer">Borrar</button>
+                    </div>
+                    <div class="text-gray-300 font-mono whitespace-pre-wrap text-[11px]">${escapeHtml(item.text)}</div>
+                    <button class="copy-btn text-orange-400 hover:underline text-[11px] cursor-pointer">📋 Copiar Petición</button>
+                `;
+                div.querySelector('.del-btn').addEventListener('click', async () => {
+                    await idbDelete('prompts', item.id);
+                    showToast('Petición eliminada');
+                    await cargarPromptsGuardados();
+                });
+                div.querySelector('.copy-btn').addEventListener('click', () => copyRawText(item.text));
+                cont.appendChild(div);
+            });
+        }
+
+        // ==========================================
+        // 13. UTILIDADES DE COPIADO E INICIO
+        // ==========================================
+        function copyPrompt() {
+            copyRawText(document.getElementById('prompt-result').textContent);
+        }
+
+        function copyRawText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copiado al portapapeles');
+            }).catch(() => {
+                showToast('No se pudo copiar automáticamente', 'error');
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initDB();
+            await requestPersistentStorage();
+            await loadAuditState();
+
+            const tut = await idbGet('config', 'tutorial_visto_v150');
+            if (!tut || !tut.value) {
+                openTutorialModal();
+            }
+
+            renderTerms(DB_TERMINOS);
+            buildPrompt();
+            updateCard();
+            await cargarProyectos();
+            await cargarPromptsGuardados();
+        });
+    </script>
+</body>
+</html>
